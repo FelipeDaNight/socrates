@@ -88,7 +88,9 @@ provedores:
 
 voz:                          # rode "main.py --vozes" para ouvir as opções e escolher
   ativa: true                 # false = só texto (igual à fase 0)
-  provedor: edge              # edge (grátis, sem chave) | gemini (mais natural, GEMINI_API_KEY)
+  provedor: gemini            # gemini (mais natural, GEMINI_API_KEY) | edge (grátis, sem chave)
+                              # o Gemini grátis tem limite de pedidos por dia: acabou, o Antonio
+                              # (Edge) fala até o dia seguinte
   nome: pt-BR-AntonioNeural   # voz do Edge
   velocidade: "+5%"           # mais rápido: "+15%" | mais devagar: "-10%"
   tom: "+0Hz"                 # mais grave: "-8Hz"

@@ -29,15 +29,40 @@ async def ecoar(pedacos: AsyncIterator[str], escrever: Callable[[str], None]) ->
 async def narrar(pedacos: AsyncIterator[str], voz: Voz,
                  ao_falhar: Callable[[ErroVoz], None] | None = None,
                  sem_voz: Callable[[str], None] | None = None) -> None:
-    """`sem_voz(frase)` recebe cada frase que não saiu em áudio (para mostrar escrita)."""
+    """`sem_voz(frase)` recebe cada frase que não saiu em áudio (para mostrar escrita).
+
+    A primeira frase sai sozinha (para começar a falar logo). Se a voz tem limite de pedidos
+    (`voz.agrupar`), as seguintes vão juntas, duas ou três por pedido."""
     fila: asyncio.Queue[tuple[str, asyncio.Task] | None] = asyncio.Queue(maxsize=ADIANTADAS)
+    limite = getattr(voz, "agrupar", 0) or 0
+
+    async def enfileirar(texto: str) -> None:
+        await fila.put((texto, asyncio.create_task(voz.sintetizar(texto))))
 
     async def produzir() -> None:
+        juntas, primeira = "", True
         try:
             async for frase in em_frases(pedacos):
                 frase = limpar_para_fala(frase)
-                if frase:
-                    await fila.put((frase, asyncio.create_task(voz.sintetizar(frase))))
+                if not frase:
+                    continue
+                if primeira or not limite:
+                    primeira = False
+                    await enfileirar(frase)
+                    continue
+                juntas = f"{juntas} {frase}".strip()
+                if len(juntas) >= limite * 0.6:
+                    await enfileirar(juntas)
+                    juntas = ""
+        except asyncio.CancelledError:
+            raise
+        except BaseException:
+            if juntas:                       # o que já chegou é falado antes do erro aparecer
+                await enfileirar(juntas)
+            raise
+        else:
+            if juntas:
+                await enfileirar(juntas)
         finally:
             await fila.put(None)
 

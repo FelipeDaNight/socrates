@@ -490,8 +490,14 @@ Add-Content .env "GEMINI_API_KEY=$k"
 cls
 ```
 
-Com o Gemini, o Antonio fica de **reserva automática**: se o Gemini falhar ou bater o
-limite grátis, a frase sai na voz do Antonio, sem o Sócrates ficar mudo.
+A voz padrão é a do **Gemini (Sadaltager)**, a mais natural. O Antonio fica de **reserva
+automática**: se o Gemini falhar, a frase sai na voz do Antonio, sem o Sócrates ficar mudo.
+
+O Gemini grátis conta **pedidos por dia** (há relatos de 100 por dia). Para render, a primeira
+frase de cada resposta sai sozinha (ele começa a falar logo) e as seguintes vão duas ou três por
+pedido. Acabou o limite do dia, o Antonio fala até o dia seguinte, sem tentar o Gemini a cada
+frase (o aviso aparece uma vez no terminal). Para voltar ao Antonio de vez:
+`voz: {provedor: edge}` no `config.local.yaml`.
 
 ### Se algo não funcionar
 
@@ -526,7 +532,7 @@ microfone sempre aberto → segmentador (separa cada fala pelo silêncio)
   → detector de voz (Silero VAD, no PC): sem voz humana? descarta sem gastar o Whisper
   → Whisper no Groq → disse "Sócrates"? ou está na janela de conversa?
       não → ignora
-      sim → pausa o microfone → cérebro (streaming) → frases → voz Antonio
+      sim → pausa o microfone → cérebro (streaming) → frases → voz do Gemini (Antonio de reserva)
             → reabre o microfone e a janela de conversa
 ```
 
@@ -534,14 +540,14 @@ microfone sempre aberto → segmentador (separa cada fala pelo silêncio)
 |--------------|----------------------------------------------|-----------------------|
 | Filtro de voz| Silero VAD (MIT) no onnxruntime, 2 MB        | local                 |
 | Ouvido       | Whisper large-v3-turbo no Groq               | grátis (com limites)  |
-| Cérebro      | gpt-oss-120b no Groq (troca no config)       | grátis (com limites)  |
+| Cérebro      | rodízio grátis (gpt-oss-120b no Groq, Gemini, Qwen, Mistral...) | grátis (com limites) |
 | Pesquisa     | browser_search do Groq (só com gpt-oss)      | depende da sua conta  |
 | Ações no PC  | Python + Windows (os.startfile, teclas de volume) | local            |
 | Visão da tela| qwen3.8-27b no Groq (só quando você pede)    | grátis (com limites)  |
 | Quadro       | matplotlib (fórmulas em LaTeX e gráficos)    | local                 |
-| Voz          | edge-tts (Antonio) ou Gemini TTS             | grátis / plano grátis |
+| Voz          | Gemini TTS (Sadaltager); Antonio (edge-tts) de reserva | grátis (com limite por dia) |
 | Som          | sounddevice + miniaudio                      | local                 |
-| Visor        | Tkinter (já vem com o Python)                | local                 |
+| Visor        | página no Edge (servidor local); Tkinter no clássico | local          |
 
 ### Cérebro local: tudo pensado no seu computador
 
@@ -675,7 +681,7 @@ socrates/
   core/memoria.py          memória do aluno, lições e ideias de melhoria (Documentos\Socrates)
   core/reflexao.py         uma vez por dia relê o registro e escreve lições e ideias para o Claude
   tts/windows.py           voz do próprio Windows: a reserva quando o Edge falha
-tests/                     1040 testes, rodam sem microfone nem internet
+tests/                     1048 testes, rodam sem microfone nem internet
 ```
 
 ## Roteiro

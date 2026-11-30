@@ -27,6 +27,10 @@ class VozComReserva(Voz):
         self.falhas = 0
         self.descansar_ate = 0.0
 
+    @property
+    def agrupar(self) -> int:
+        return getattr(self.principal, "agrupar", 0)
+
     async def sintetizar(self, texto: str):
         if time.monotonic() >= self.descansar_ate:
             try:
@@ -34,12 +38,19 @@ class VozComReserva(Voz):
                 self.falhas = 0
                 return (self.principal, audio)
             except ErroVoz as e:
-                self.falhas += 1
-                log.warning("voz principal falhou (%d): %s", self.falhas, e)
-                if self.falhas >= FALHAS_PARA_DESCANSAR:
-                    self.descansar_ate = time.monotonic() + DESCANSO_SEG
+                if e.descanso:                 # limite: não adianta insistir a cada frase
+                    self.descansar_ate = time.monotonic() + e.descanso
                     self.falhas = 0
-                    self.avisar(f"{e} Usando a voz reserva por 10 minutos.")
+                    log.warning("voz principal descansa %.0f s: %s", e.descanso, e)
+                    if e.descanso >= DESCANSO_SEG:
+                        self.avisar(f"{e} Sigo com a voz reserva.")
+                else:
+                    self.falhas += 1
+                    log.warning("voz principal falhou (%d): %s", self.falhas, e)
+                    if self.falhas >= FALHAS_PARA_DESCANSAR:
+                        self.descansar_ate = time.monotonic() + DESCANSO_SEG
+                        self.falhas = 0
+                        self.avisar(f"{e} Usando a voz reserva por 10 minutos.")
         return (self.reserva, await self.reserva.sintetizar(texto))
 
     async def tocar(self, audio) -> None:

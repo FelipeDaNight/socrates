@@ -27,6 +27,12 @@ log = logging.getLogger("socrates.voz")
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 ESTILO = ("calmo, pausado e acolhedor, como um professor sábio e experiente, "
           "em português do Brasil")
+# No plano grátis o Google conta PEDIDOS por dia (relatos de 100 por dia por modelo, em
+# out/2026). Cada pedido leva duas ou três frases, para render; acabou o do dia, a voz do
+# Edge assume até o dia seguinte, sem insistir a cada frase.
+AGRUPAR = 280
+DESCANSO_DIA = 3 * 3600        # o limite do dia volta à meia-noite do Pacífico (5h em Brasília)
+DESCANSO_MINUTO = 60
 
 
 def montar_pedido(texto: str, voz: str, modelo: str, estilo: str) -> dict:
@@ -58,6 +64,8 @@ def wav_para_amostras(dados: bytes) -> tuple[np.ndarray, int]:
 
 
 class VozGemini(Voz):
+    agrupar = AGRUPAR
+
     def __init__(self, chave: str, voz: str = "Sadaltager", modelo: str = "gemini-3.8-flash-tts",
                  estilo: str = ESTILO, alto_falante: AltoFalante | None = None,
                  tempo_limite: float = 20.0):
@@ -79,7 +87,11 @@ class VozGemini(Voz):
             detalhe = e.read().decode(errors="ignore")[:300]
             log.warning("Gemini TTS %s: %s", e.code, detalhe)
             if e.code == 429:
-                raise ErroVoz("Limite grátis da voz do Gemini atingido.") from e
+                if "perday" in detalhe.lower().replace("_", "").replace(" ", ""):
+                    raise ErroVoz("A voz do Gemini chegou ao limite grátis de hoje.",
+                                  descanso=DESCANSO_DIA) from e
+                raise ErroVoz("Limite grátis da voz do Gemini atingido.",
+                              descanso=DESCANSO_MINUTO) from e
             if e.code in (401, 403):
                 raise ErroVoz("Chave do Gemini inválida ou sem acesso à voz.") from e
             raise ErroVoz(f"O Gemini recusou a voz ({e.code}): {detalhe}") from e

@@ -4,6 +4,10 @@ from abc import ABC, abstractmethod
 
 
 class Voz(ABC):
+    # Depois da primeira frase, quantos caracteres juntar num pedido de áudio (0 = frase a
+    # frase). A voz que tem limite de pedidos por dia (a do Gemini) junta frases para render.
+    agrupar: int = 0
+
     @abstractmethod
     async def sintetizar(self, texto: str) -> bytes:
         """Transforma texto em áudio (sem tocar). Separado de tocar() para
@@ -18,4 +22,9 @@ class Voz(ABC):
 
 
 class ErroVoz(Exception):
-    """Falha ao gerar a fala."""
+    """Falha ao gerar a fala. `descanso`: por quantos segundos não adianta tentar de novo
+    (limite do serviço); None = falha comum."""
+
+    def __init__(self, mensagem: str = "", descanso: float | None = None):
+        super().__init__(mensagem)
+        self.descanso = descanso
