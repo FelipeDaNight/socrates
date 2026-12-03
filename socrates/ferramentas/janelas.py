@@ -97,17 +97,30 @@ def janelas_abertas() -> str:
     return "Janelas abertas:\n" + "\n".join(linhas)
 
 
-@ferramenta("Fecha um programa aberto, do jeito normal.",
-            params={"nome": "Programa ou título. Ex.: bloco de notas, chrome"})
+# "Fecha tudo", "todos os aplicativos": todas as janelas, menos o Sócrates e o terminal
+_TUDO = {"tudo", "todos", "todas", "tudo aberto", "todos os programas", "todos os aplicativos",
+         "todos os apps", "todas as janelas", "todos programas", "todos aplicativos"}
+
+
+@ferramenta("Fecha um programa aberto, do jeito normal. Com nome 'tudo' fecha todas as janelas "
+            "(menos você e o terminal).",
+            params={"nome": "Programa ou título, ou 'tudo'. Ex.: bloco de notas, chrome, tudo"})
 def fechar_programa(nome: str) -> str:
-    alvos = achar_janelas(nome, listar_janelas())
+    janelas = listar_janelas()
+    if _norm(nome) in _TUDO:
+        alvos = [j for j in janelas if not _protegida(j)]
+        if not alvos:
+            return "Não há janelas abertas além do Sócrates e do terminal."
+    else:
+        alvos = achar_janelas(nome, janelas)
     if not alvos:
         return f"Não encontrei nenhuma janela aberta de '{nome}'."
     ids = ",".join(str(int(j["id"])) for j in alvos)
     _powershell(f"foreach ($i in @({ids})) {{ (Get-Process -Id $i -ErrorAction SilentlyContinue)"
                 ".CloseMainWindow() | Out-Null }")
-    titulos = "; ".join(j["titulo"] for j in alvos[:3])
-    return f"Pedi para fechar: {titulos}."
+    titulos = "; ".join(j["titulo"] for j in alvos[:6])
+    resto = f" e mais {len(alvos) - 6}" if len(alvos) > 6 else ""
+    return f"Pedi para fechar: {titulos}{resto}."
 
 
 @ferramenta("Traz uma janela aberta para a frente.", params={"nome": "Programa ou título"})

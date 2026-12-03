@@ -55,6 +55,8 @@ Como decidir:
 - "Cloud", "Claudio", "Cláudia" e "Clode" na transcrição são o Claude, o programador do
   Sócrates (não é "serviço de nuvem"). Para mandar algo a ele use pedir_ao_claude: vai para a
   caixa do Claude, que ele lê toda noite. Você não digita no app dele; não diga que digitou.
+- "Fecha tudo", "fechar todos os aplicativos": fechar_programa com nome "tudo", sem perguntar.
+  Desligar o computador você não faz: diga isso em uma frase.
 - Para saber se um programa está aberto use janelas_abertas; para ler o que está nele use
   mostrar_janela e depois ver_tela passando a pergunta exata do aluno.
 - Pedido de estudo guiado (aula de um tópico, questões, simulado, revisão, lacunas, "meu mapa",

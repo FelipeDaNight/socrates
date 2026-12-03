@@ -62,6 +62,20 @@ def test_nunca_fecha_o_terminal_do_socrates(ps):
     assert not any("CloseMainWindow" in s for s in ps)
 
 
+@pytest.mark.parametrize("nome", ["tudo", "Todos os aplicativos", "todas as janelas", "todos os programas."])
+def test_fechar_tudo_fecha_todas_menos_o_socrates(ps, nome):
+    # 27/11: "pode fechar todos os aplicativos?" fechou só Configurações e perguntou de novo
+    r = jn.fechar_programa(nome)
+    assert "Bloco de notas" in r and "QConcursos" in r and "Word" in r
+    assert "@(101,202,505)" in ps[-1] and "CloseMainWindow" in ps[-1]
+    assert "303" not in ps[-1] and "404" not in ps[-1]
+
+
+def test_prompt_manda_fechar_tudo_sem_perguntar():
+    from socrates.core import agente
+    assert 'fechar_programa com nome "tudo", sem perguntar' in agente.INSTRUCAO
+
+
 def test_mostrar_janela(ps):
     assert "QConcursos" in jn.mostrar_janela("chrome")
     assert "AppActivate(202)" in ps[-1]
