@@ -189,6 +189,12 @@ class _Pedido(BaseHTTPRequestHandler):
                 self._json(estado(hud.painel))
             elif url.path == "/quadro":
                 self._json(quadro(hud.painel))
+            elif url.path == "/favicon.ico":          # o ícone do Sócrates na barra de tarefas
+                from ..atalho import ICONE
+                if ICONE.exists():
+                    self._enviar(200, "image/x-icon", ICONE.read_bytes())
+                else:
+                    self._enviar(404, "text/plain; charset=utf-8", "não achei".encode())
             elif url.path == "/quadro.png":
                 q = parse_qs(url.query)
                 pegar = lambda k, p: float((q.get(k) or [p])[0])   # noqa: E731
@@ -344,6 +350,19 @@ class Hud:
             self.servidor.server_close()
         except OSError:
             pass
+
+
+def ja_aberto(porta: int = PORTA, espera: float = 0.6) -> bool:
+    """Já tem um Sócrates aberto (o visor dele responde nesta porta)? Clicar no ícone de novo
+    traz esse para a frente, em vez de abrir outro com o mesmo microfone."""
+    import urllib.request
+    sem_proxy = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with sem_proxy.open(f"http://127.0.0.1:{porta}/estado", timeout=espera) as r:
+            dados = json.loads(r.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(dados, dict) and "visual" in dados and not dados.get("encerrado")
 
 
 def achar_navegador() -> str | None:

@@ -94,6 +94,7 @@ class Windows:
         u.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int,
                                    ctypes.c_int, wt.UINT]
         u.SetForegroundWindow.argtypes = [wt.HWND]
+        u.IsIconic.argtypes = [wt.HWND]
         u.MonitorFromWindow.argtypes = [wt.HWND, wt.DWORD]
         u.MonitorFromWindow.restype = wt.HMONITOR
         u.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.c_void_p]
@@ -148,6 +149,9 @@ class Windows:
     def frente(self, hwnd: int) -> None:
         self._u.SetForegroundWindow(hwnd)
 
+    def minimizada(self, hwnd: int) -> bool:
+        return bool(self._u.IsIconic(hwnd))
+
 
 def _api(api=None):
     if api is not None:
@@ -188,6 +192,25 @@ def ajustar(tamanho: str, largura: int = 1280, altura: int = 760, api=None) -> s
         log.warning("visor: não consegui mudar o tamanho (%s)", e)
         return "Não consegui mudar o tamanho do visor agora."
     return FEITO[tamanho]
+
+
+def trazer_para_frente(api=None) -> bool:
+    """O Sócrates já está aberto e você clicou no ícone de novo: o visor vem para a frente
+    (minimizado, volta do jeito que estava, grande ou normal)."""
+    api = _api(api)
+    if api is None:
+        return False
+    try:
+        hwnd = achar(api.janelas())
+        if hwnd is None:
+            return False
+        if api.minimizada(hwnd):
+            api.restaurar(hwnd)
+        api.frente(hwnd)
+    except OSError as e:
+        log.warning("visor: não consegui trazer para a frente (%s)", e)
+        return False
+    return True
 
 
 def argumentos_de_abertura(tamanho: str, largura: int, altura: int, api=None) -> list[str]:

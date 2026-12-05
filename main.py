@@ -335,6 +335,12 @@ def rodar_maos_livres(cfg: config.Config, com_visor: bool) -> None:
     if com_visor and cfg.visor.estilo != "classico":
         # Visor novo (estilo HUD): uma página no Edge. Se não abrir, segue no clássico.
         from socrates.visor import hud
+        if hud.ja_aberto():                     # clicou no ícone com ele já aberto
+            from socrates.visor import tamanho
+            print("[visor] o Sócrates já está aberto: trazendo o visor para a frente.")
+            tamanho.trazer_para_frente()
+            return
+        fazer_atalho_uma_vez()
         print("[visor] abrindo o visor novo...")
         janela = hud.abrir(painel, cfg.visor.largura, cfg.visor.altura, tamanho=cfg.visor.tamanho)
         if janela is not None:
@@ -700,19 +706,20 @@ async def testar_pesquisa(cfg: config.Config, recuo: str = "") -> bool:
     return True
 
 
-def script_atalho(raiz, python) -> str:
-    from socrates.ferramentas.janelas import _literal
-    return "\n".join([
-        "$ws = New-Object -ComObject WScript.Shell",
-        "$destino = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Sócrates.lnk'",
-        "$a = $ws.CreateShortcut($destino)",
-        f"$a.TargetPath = {_literal(str(python))}",
-        "$a.Arguments = 'main.py'",
-        f"$a.WorkingDirectory = {_literal(str(raiz))}",
-        "$a.Description = 'Sócrates, assistente de estudo'",
-        "$a.Save()",
-        "Write-Output $destino",
-    ])
+def fazer_atalho_uma_vez() -> None:
+    """Na primeira vez que esta versão abre no Windows: ícone na Área de Trabalho, no menu
+    Iniciar e Ctrl+Alt+S (em segundo plano, para não atrasar a abertura)."""
+    import threading
+
+    from socrates import atalho
+    from socrates.core import memoria
+
+    def fazer():
+        feito = atalho.criar_uma_vez(memoria.PASTA)
+        if feito:
+            print(f"[atalho] {feito}")
+
+    threading.Thread(target=fazer, name="atalho", daemon=True).start()
 
 
 def aprender(cfg: config.Config, assunto: str | None) -> None:
@@ -764,21 +771,16 @@ def abrir_mapa() -> None:
 
 
 def criar_atalho() -> str:
-    """Atalho que abre o Sócrates (com o terminal, para você ver o que ele escreve)."""
-    from pathlib import Path
-
-    from socrates.ferramentas.janelas import WINDOWS, _powershell
+    """Ícone na Área de Trabalho e no menu Iniciar, com Ctrl+Alt+S (o terminal fica minimizado)."""
+    from socrates import atalho
+    from socrates.ferramentas.janelas import WINDOWS
     if not WINDOWS:
         return "O atalho só pode ser criado no Windows."
-    raiz = config.RAIZ
-    python = raiz / ".venv" / "Scripts" / "python.exe"
-    if not python.exists():
-        python = Path(sys.executable)
     try:
-        destino = _powershell(script_atalho(raiz, python))
+        feitos = atalho.criar()
     except OSError as e:
         return f"Não consegui criar o atalho: {e}"
-    return f"Pronto! Atalho criado: {destino}"
+    return "Pronto! Atalhos criados (Ctrl+Alt+S também abre):\n  " + "\n  ".join(feitos)
 
 
 def testar_planilha(cfg: config.Config) -> None:
@@ -823,6 +825,7 @@ def main() -> None:
     p.add_argument("--mapa", action="store_true", help="abre o mapa de estudo de todas as matérias")
     p.add_argument("--aprender", nargs="?", const="", metavar="ASSUNTO",
                    help="o Sócrates estuda sozinho o edital agora (ou só o ASSUNTO dado)")
+    p.add_argument("--janela", action="store_true", help=argparse.SUPPRESS)   # aberto pelo atalho
     args = p.parse_args()
 
     if args.local:   # não precisa de chave nenhuma
@@ -853,6 +856,9 @@ def main() -> None:
         cfg = config.carregar()
     except ErroConfig as e:
         print(f"[configuração] {e}")
+        if args.janela:                 # aberto pelo atalho: o terminal está minimizado
+            from socrates.atalho import caixa_de_erro
+            caixa_de_erro(f"O Sócrates não abriu:\n\n{e}")
         sys.exit(1)
     log.configurar(cfg.log_nivel, cfg.log_arquivo)
 
@@ -879,6 +885,13 @@ def main() -> None:
             rodar_maos_livres(cfg, com_visor=cfg.visor.ativo and not args.sem_visor)
     except KeyboardInterrupt:
         pass
+    except Exception as e:
+        if not args.janela:
+            raise
+        logging.getLogger("socrates").exception("o Sócrates parou com um erro")
+        from socrates.atalho import caixa_de_erro
+        caixa_de_erro(f"O Sócrates parou com um erro:\n\n{e}\n\nO detalhe está no socrates.log.")
+        sys.exit(1)
     reiniciar_se_atualizou()
 
 

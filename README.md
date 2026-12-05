@@ -36,8 +36,19 @@ Teste o som uma vez e depois converse:
 .venv\Scripts\python main.py
 ```
 
-Para abrir com dois cliques: `.venv\Scripts\python main.py --atalho` cria um atalho
-"Sócrates" na Área de Trabalho.
+**Depois da primeira vez, não precisa mais do PowerShell.** Na primeira vez que esta versão
+abre no Windows, o Sócrates cria sozinho o atalho dele. A partir daí, abra de qualquer um destes
+jeitos:
+
+- clique duplo no ícone **Sócrates** da Área de Trabalho;
+- tecla Windows, digite **Sócrates** e Enter (dá para fixar na barra de tarefas: botão direito
+  no ícone, "Fixar na barra de tarefas");
+- **Ctrl+Alt+S**, de qualquer lugar.
+
+O terminal abre minimizado e quem aparece é o visor. Se o Sócrates já estiver aberto, o visor
+vem para a frente, sem abrir outro. Se ele não conseguir abrir (chave faltando, erro), aparece
+uma janela dizendo o motivo. Apagou o ícone? `.venv\Scripts\python main.py --atalho` cria de
+novo.
 
 ## Como usar
 
@@ -625,6 +636,7 @@ outras pessoas têm voz de verdade e ainda vão para o Whisper.
 
 ```
 main.py                    ponto de partida: mãos livres, texto, diagnóstico, --material, --atalho
+socrates/atalho.py         ícone na Área de Trabalho e no menu Iniciar, Ctrl+Alt+S
 config.yaml                nome, modos, provedores, voz, microfone, escuta, visor
 socrates/
   maos_livres.py           o laço da conversa sem botão
@@ -681,7 +693,7 @@ socrates/
   core/memoria.py          memória do aluno, lições e ideias de melhoria (Documentos\Socrates)
   core/reflexao.py         uma vez por dia relê o registro e escreve lições e ideias para o Claude
   tts/windows.py           voz do próprio Windows: a reserva quando o Edge falha
-tests/                     1053 testes, rodam sem microfone nem internet
+tests/                     1064 testes, rodam sem microfone nem internet
 ```
 
 ## Roteiro

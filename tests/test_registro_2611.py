@@ -442,6 +442,7 @@ def test_a_ligacao_com_o_user32_do_windows(monkeypatch):
         ShowWindow = Funcao(lambda h, modo: chamadas.append(("show", h, modo)) or 1)
         SetWindowPos = Funcao(lambda *a: chamadas.append(("pos", *a)) or 1)
         SetForegroundWindow = Funcao(lambda h: chamadas.append(("frente", h)) or 1)
+        IsIconic = Funcao(lambda h: 0)
         MonitorFromWindow = Funcao(lambda h, modo: 77)
         GetMonitorInfoW = Funcao(info)
 
@@ -452,6 +453,7 @@ def test_a_ligacao_com_o_user32_do_windows(monkeypatch):
     assert w.area(102) == (0, 0, 1920, 1040)
     assert "pequeno" in tam.ajustar("pequeno", 1280, 760, api=w)
     assert chamadas == [("show", 102, 9), ("pos", 102, None, 384, 208, 1152, 624, 0x44), ("frente", 102)]
+    assert w.minimizada(102) is False
 
 
 def test_fora_do_windows_diz_que_nao_da(monkeypatch):
